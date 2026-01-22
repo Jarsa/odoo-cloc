@@ -3,13 +3,14 @@
 
 from odoo import http
 from odoo.tools.cloc import Cloc
+from odoo.http import request
 
 
 class WebhookCloc(http.Controller):
-    @http.route("/odoo_cloc/webhook/", type="json", auth="public", csrf=False)
+    @http.route("/odoo_cloc/webhook/", type="jsonrpc", auth="public", csrf=False)
     def _process_cloc(self):
         cloc = Cloc()
-        cloc.count_database(self)
+        cloc.count_database(request.db)
         code = cloc.code
-        code.pop("odoo_cloc")
+        code.pop("odoo_cloc", None)
         return code
