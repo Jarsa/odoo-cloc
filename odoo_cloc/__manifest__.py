@@ -10,7 +10,7 @@
     "website": "https://www.jarsa.com",
     "license": "LGPL-3",
     "category": "Installer",
-    "version": "14.0.1.0.0",
+    "version": "14.0.1.1.0",
     "depends": [
         "base",
     ],
