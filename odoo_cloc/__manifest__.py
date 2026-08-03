@@ -10,9 +10,10 @@
     "website": "https://www.jarsa.com",
     "license": "LGPL-3",
     "category": "Installer",
-    "version": "19.0.1.1.0",
+    "version": "19.0.2.0.0",
     "depends": [
         "base",
     ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
 }
