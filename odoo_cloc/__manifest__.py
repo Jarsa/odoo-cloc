@@ -6,13 +6,14 @@
     "summary": """
     Add Webhook to get the Lines of Code in Odoo custom modules installed in database.
     """,
-    "author": "Jarsa Sistemas",
+    "author": "Jarsa",
     "website": "https://www.jarsa.com",
     "license": "LGPL-3",
     "category": "Installer",
-    "version": "13.0.1.1.0",
+    "version": "13.0.2.0.0",
     "depends": [
         "base",
     ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
 }
