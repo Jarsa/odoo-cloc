@@ -14,7 +14,7 @@ class WebhookCloc(http.Controller):
         if expected_token and token != expected_token:
             raise AccessDenied()
         cloc = Cloc()
-        cloc.count_database(self)
+        cloc.count_database(request.db)
         code = cloc.code
         code.pop("odoo_cloc", None)
         if not with_versions:
