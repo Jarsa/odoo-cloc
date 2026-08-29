@@ -1,1 +1,1 @@
-enterprise git@github.com:Jarsa/enterprise.git
+enterprise git@github.com:odoo/enterprise.git
