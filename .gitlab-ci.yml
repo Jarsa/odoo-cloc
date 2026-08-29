@@ -1,8 +1,29 @@
-image: quay.io/vauxoo/dockerv:latest
+variables:
+  ODOO_BASE_IMAGE: git.jarsa.com:5050/jarsa/ci-images/odoo-base
+
+default:
+  interruptible: true
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+
 stages:
   - pre
   - test
   - post
+
+vars:
+  stage: pre
+  tags:
+    - lint
+  image: alpine:3.20
+  script:
+    - . ./variables.sh
+    - echo "VERSION=$VERSION" > vars.env
+  artifacts:
+    reports:
+      dotenv: vars.env
 
 precommit:
   stage: pre
@@ -20,62 +41,48 @@ precommit_optional:
   script:
     - pre-commit-vauxoo -t optional --fail-optional
 
-build_docker:
-  stage: pre
-  tags:
-    - build
-  script:
-    - source variables.sh
-    - vxci check_keys
-    - vxci build_image --push_image
-  artifacts:
-    paths:
-      - $CI_COMMIT_REF_SLUG
-
 odoo_test:
   stage: test
   tags:
     - odoo
-  needs: ["build_docker"]
+  needs:
+    - vars
+  image: $ODOO_BASE_IMAGE:$VERSION
+  variables:
+    PGHOST: ci-postgres
+    PGDATABASE: test_$CI_JOB_ID
   script:
     - source variables.sh
-    - source $CI_COMMIT_REF_SLUG/image_name.env
-    - vxci check_keys
-    - vxci test_repo --allow_deprecated
-  artifacts:
-    when: always
-    paths:
-      - $CI_COMMIT_REF_SLUG
-
-publish_coverage:
-  stage: post
-  tags:
-    - build
+    - jarsa_sync_deps
+    - jarsa_init_test_db
+    - jarsa_run_tests
+    - coverage xml -o coverage.xml
+    - coverage report --precision="${COVERAGE_PRECISION:-2}" --fail-under="${COVERAGE_MIN:-80}"
+  after_script:
+    - dropdb --if-exists "test_$CI_JOB_ID"
   coverage: '/^TOTAL.*\s+(\d+(?:\.\d+)?\%)$/'
-  allow_failure: true
-  needs: ["odoo_test"]
-  script:
-    - source variables.sh
-    - source $CI_COMMIT_REF_SLUG/image_name.env
-    - vxci check_keys
-    - vxci push_coverage_combine
   artifacts:
     when: always
     paths:
-      - $CI_COMMIT_REF_SLUG
+      - deps.lock
+      - coverage.xml
     reports:
       coverage_report:
         coverage_format: cobertura
-        path: $CI_COMMIT_REF_SLUG/coverage.xml
-  environment:
-    name: coverage
-    url: https://coverage.vauxoo.com/${CI_COMMIT_REF_SLUG}-${CI_PROJECT_NAME}
+        path: coverage.xml
 
-odoo_warnings:
-  stage: post
+odoo_sh_deploy:
+  stage: pre
   tags:
-    - build
-  allow_failure: true
-  needs: ["odoo_test"]
+    - odoo
+  before_script:
+    - source variables.sh
+    - '[ -n "$GITHUB_REPO" ] || exit 0'
+    - 'command -v ssh-agent >/dev/null || ( apk add --update openssh )'
+    - eval $(ssh-agent -s)
+    - pip install --root-user-action ignore odoo-sh-gitlab-ci
+    - odoo_sh_deploy --initialize
   script:
-    - vxci check_log --logpath="./$CI_COMMIT_REF_SLUG"
+    - source variables.sh
+    - '[ -n "$GITHUB_REPO" ] || { echo "sin GITHUB_REPO en variables.sh, nada que desplegar"; exit 0; }'
+    - odoo_sh_deploy
