@@ -8,7 +8,7 @@ from odoo.tests.common import HttpCase, TransactionCase, tagged
 from odoo.tools import config
 
 TOKEN_PARAM = "odoo_cloc.webhook_token"
-MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "19.0.2.0.0" / "post-migration.py"
+MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "20.0.1.0.0" / "post-migration.py"
 
 
 def _load_migrate():
@@ -26,7 +26,7 @@ class TestClocWebhook(HttpCase):
         return self.opener.post(url, json=payload, timeout=30).json()
 
     def _get_token(self):
-        return self.env["ir.config_parameter"].sudo().get_param(TOKEN_PARAM)
+        return self.env["ir.config_parameter"].sudo().get_str(TOKEN_PARAM)
 
     def test_token_generated_on_install(self):
         self.assertTrue(self._get_token())

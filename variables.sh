@@ -1,4 +1,4 @@
-export VERSION="19.0"
+export VERSION="20.0"
 export MAIN_APP="odoo_cloc"
 export COUNTRY="MX"
 export CUSTOMER="nocustomers"
